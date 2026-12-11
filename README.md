@@ -1,0 +1,219 @@
+# Personal Expense Tracker (MERN)
+
+A full-stack Personal Expense Tracker built with MongoDB, Express, React, and Node.js. Each user has a private account, a configurable monthly budget, interactive spending analytics, and full expense management with search, filtering, sorting, pagination, and CSV export.
+
+---
+
+## Features
+
+- **JWT Authentication:** User registration, login, session restoration (`/api/auth/me`), and per-user data isolation.
+- **Monthly Budgets:** Set a monthly spending limit with a color-coded progress bar (green `< 70%`, orange `70–100%`, red `> 100%`) and remaining balance tracking.
+- **Dashboard & Analytics:** Monthly stat cards (total, count, average, highest expense, all-time total), category donut chart, and 6-month spending trend bar chart.
+- **Search, Filter, Sort & Pagination:** Debounced title search, category filter, `from`/`to` ISO date range, multi-option sorting, and paginated table view.
+- **CSV Export:** Download all matching filtered expenses as `expenses.csv`.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React, Vite, React Router (`react-router-dom`), Recharts, plain CSS
+- **Backend:** Node.js, Express, Mongoose, `dotenv`, `cors`
+- **Security & Auth:** `jsonwebtoken` (JWT), `bcryptjs`, `helmet`, `express-rate-limit`
+- **Database:** MongoDB Atlas
+- **Testing:** Jest, Supertest, Postman / Newman
+
+---
+
+## Architecture
+
+```text
+React (Pages & Components)
+  -> src/api.js (fetch wrapper + Bearer JWT + 401 redirect)
+    -> Express (helmet, cors, express.json, rate limiter)
+      -> authMiddleware (JWT verification -> req.user)
+        -> Controllers (authController / expenseController)
+          -> Mongoose Models (User / Expense)
+            -> MongoDB Atlas
+```
+
+---
+
+## Folder Structure
+
+```text
+PersonalExpenseTracker/
+├── backend/
+│   ├── postman/
+│   │   ├── expense-tracker.postman_collection.json
+│   │   ├── expense-tracker.postman_environment.json
+│   │   └── README.md
+│   ├── scripts/
+│   │   ├── seed.js
+│   │   └── verifyDb.js
+│   ├── src/
+│   │   ├── config/db.js
+│   │   ├── controllers/
+│   │   │   ├── authController.js
+│   │   │   └── expenseController.js
+│   │   ├── middleware/
+│   │   │   ├── authMiddleware.js
+│   │   │   └── errorHandler.js
+│   │   ├── models/
+│   │   │   ├── Expense.js
+│   │   │   └── User.js
+│   │   ├── routes/
+│   │   │   ├── authRoutes.js
+│   │   │   └── expenseRoutes.js
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── tests/
+│   │   └── expenses.test.js
+│   ├── .env.example
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── BudgetCard.jsx
+│   │   │   ├── CategoryChart.jsx
+│   │   │   ├── ExpenseModal.jsx
+│   │   │   ├── ExpenseTable.jsx
+│   │   │   ├── Filters.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── Pagination.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   ├── StatCard.jsx
+│   │   │   ├── Toast.jsx
+│   │   │   └── TrendChart.jsx
+│   │   ├── context/AuthContext.jsx
+│   │   ├── pages/
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── Expenses.jsx
+│   │   │   ├── Login.jsx
+│   │   │   └── Register.jsx
+│   │   ├── api.js
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   └── package.json
+├── docs/screenshots/
+├── CODE0_LOG.md
+├── TESTING.md
+└── README.md
+```
+
+---
+
+## Setup & Environment Variables
+
+### 1. Backend (`backend/.env`)
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` and fill in your values:
+
+```env
+MONGO_URI=mongodb+srv://<USERNAME>:<PASSWORD>@<ACTUAL_CLUSTER_HOST>/expense_tracker?retryWrites=true&w=majority
+TEST_MONGO_URI=mongodb+srv://<USERNAME>:<PASSWORD>@<ACTUAL_CLUSTER_HOST>/expense_tracker_test?retryWrites=true&w=majority
+PORT=5000
+JWT_SECRET=your_long_random_secret_here
+JWT_EXPIRES_IN=7d
+```
+
+### 2. Frontend (`frontend/.env`)
+Copy [frontend/.env.example](frontend/.env.example) to `frontend/.env` if you need a custom API URL:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+---
+
+## Run & Test Commands
+
+### Backend
+```powershell
+cd backend
+npm install
+npm run dev        # Start development server on PORT
+npm start          # Start production server
+npm test           # Run Jest + Supertest suite against TEST_MONGO_URI
+npm run seed       # Seed demo@example.com (Demo@12345) with 42 sample expenses
+npm run verify-db  # Read-only DB health check (add -- --test for TEST_MONGO_URI)
+```
+
+### Frontend
+```powershell
+cd frontend
+npm install
+npm run dev        # Start Vite dev server (http://localhost:5173)
+npm run build      # Build production bundle
+```
+
+### Postman / Newman
+```powershell
+npx newman run backend/postman/expense-tracker.postman_collection.json -e backend/postman/expense-tracker.postman_environment.json --folder "0. Setup" --folder "1. Auth" --folder "2. Budget" --folder "3. Expenses CRUD (token A)" --folder "4. Ownership isolation" --folder "5. Summary" --folder "6. Cleanup"
+```
+
+---
+
+## API Endpoints
+
+| Method | Path | Auth Required | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | No (rate-limited) | Register a new user and return `{ token, user }` |
+| `POST` | `/api/auth/login` | No (rate-limited) | Authenticate user and return `{ token, user }` |
+| `GET` | `/api/auth/me` | Bearer JWT | Return the currently authenticated user |
+| `PUT` | `/api/auth/budget` | Bearer JWT | Update `monthlyBudget` (`>= 0`, max 2 decimals) |
+| `GET` | `/api/expenses` | Bearer JWT | List user's expenses (`search`, `category`, `from`, `to`, `sort`, `page`, `limit`) |
+| `GET` | `/api/expenses/export` | Bearer JWT | Download user's filtered expenses as CSV |
+| `POST` | `/api/expenses` | Bearer JWT | Create a new expense for the logged-in user |
+| `PUT` | `/api/expenses/:id` | Bearer JWT | Update an expense owned by the logged-in user |
+| `DELETE` | `/api/expenses/:id` | Bearer JWT | Delete an expense owned by the logged-in user |
+| `GET` | `/api/summary` | Bearer JWT | Monthly stats, category breakdown, 6-month trend, all-time total, and budget |
+
+---
+
+## Screenshots
+
+- **Login Page:**
+  ![Login Page](docs/screenshots/login.jpeg)
+- **Register Page:**
+  ![Register Page](docs/screenshots/register.jpeg)
+- **Dashboard (Stats, Budget & Charts):**
+  ![Dashboard](docs/screenshots/dashboard.jpeg)
+- **Expenses Page (Filters, Table & Modal):**
+  ![Expenses Page](docs/screenshots/expenses.jpeg)
+- **Postman API Evidence:**
+  - ![POST create expense 201](docs/screenshots/post-create-201.jpeg)
+  - ![GET all expenses 200](docs/screenshots/get-all-200.jpeg)
+  - ![PUT update expense 200](docs/screenshots/put-update-200.jpeg)
+  - ![DELETE expense 204](docs/screenshots/delete-204.jpeg)
+  - ![HTTP 400 error response](docs/screenshots/error-400.jpeg)
+  - ![HTTP 404 error response](docs/screenshots/error-404.jpeg)
+- **MongoDB Atlas Browse Collections:**
+  - ![MongoDB Atlas Browse Collections](docs/screenshots/mongodb-atlas-collections.jpeg)
+
+---
+
+## Known Limitations
+
+- No password reset / forgot-password email flow.
+- No email verification on registration.
+- No refresh tokens (uses a single JWT with `JWT_EXPIRES_IN`).
+- JWT is stored in `localStorage` rather than `httpOnly` cookies.
+
+---
+
+## Future Improvements
+
+- Add `httpOnly` cookie-based refresh tokens and token revocation.
+- Add email verification and password reset flows.
+- Add recurring expenses and custom user-defined categories.
+- Add multi-currency support.
+
+---
+
+## AI Development Experience
+
+- **Tools Used:** `[Add AI tools used during development]`
+- **What Worked Well:** `[Add notes on code generation, debugging, and test automation]`
+- **Challenges & Fixes:** `[Add notes on issues caught and resolved]`
+- **Key Takeaways:** `[Add personal reflection on building and reviewing the MERN app]`
