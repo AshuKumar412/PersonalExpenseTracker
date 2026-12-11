@@ -1,6 +1,8 @@
 const express = require('express');
+const authMiddleware = require('../middleware/authMiddleware');
 const {
   getExpenses,
+  exportExpenses,
   createExpense,
   updateExpense,
   deleteExpense,
@@ -9,13 +11,15 @@ const {
 
 const router = express.Router();
 
-// Expense CRUD routes
+// Protect all expense and summary routes with JWT authentication
+router.use(authMiddleware);
+
+router.get('/expenses/export', exportExpenses);
 router.get('/expenses', getExpenses);
 router.post('/expenses', createExpense);
 router.put('/expenses/:id', updateExpense);
 router.delete('/expenses/:id', deleteExpense);
 
-// Summary route
 router.get('/summary', getSummary);
 
 module.exports = router;
