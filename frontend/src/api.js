@@ -1,4 +1,7 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const RAW_API_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '');
+const API_URL = RAW_API_URL.replace(/\/+$/, '');
+const REQUEST_TIMEOUT_MS = 65000;
 const TOKEN_KEY = 'expense_tracker_token';
 
 export const CATEGORIES = ['Food', 'Travel', 'Bills', 'Shopping', 'Other'];
@@ -35,8 +38,12 @@ function buildQueryString(params = {}) {
   return str ? `?${str}` : '';
 }
 
-// Shared fetch wrapper that attaches Bearer token, handles 401/204, and parses backend errors
+// Shared fetch wrapper that attaches Bearer token, enforces timeout, handles 401/204, and parses backend errors
 async function request(path, options = {}, { skipAuthRedirect = false } = {}) {
+  if (!API_URL) {
+    throw new Error('VITE_API_URL is not configured. Set it in your deployment environment.');
+  }
+
   const token = getToken();
   const headers = { ...(options.headers || {}) };
 
@@ -44,10 +51,42 @@ async function request(path, options = {}, { skipAuthRedirect = false } = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const timeoutController = new AbortController();
+  let didTimeout = false;
+  const externalSignal = options.signal;
+
+  const onExternalAbort = () => timeoutController.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      timeoutController.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timeoutId = setTimeout(() => {
+    didTimeout = true;
+    timeoutController.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      signal: timeoutController.signal,
+    });
+  } catch (err) {
+    if (didTimeout) {
+      throw new Error('Request timed out. The server may be waking up—please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 
   if (response.status === 401 && !skipAuthRedirect) {
     clearToken();
@@ -149,6 +188,9 @@ export function getSummary(month, { signal } = {}) {
 
 // Download matching expenses as a CSV file
 export async function exportExpensesCsv(filters = {}) {
+  if (!API_URL) {
+    throw new Error('VITE_API_URL is not configured. Set it in your deployment environment.');
+  }
   const token = getToken();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
   const response = await fetch(`${API_URL}/api/expenses/export${buildQueryString(filters)}`, {

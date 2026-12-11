@@ -117,8 +117,15 @@ function Dashboard() {
         </p>
       )}
 
-      {isLoading || !summary ? (
+      {isLoading ? (
         <p className="status-text">Loading dashboard...</p>
+      ) : !summary ? (
+        <div className="card empty-state">
+          <p className="status-text">Could not load dashboard data.</p>
+          <button type="button" className="btn btn-primary" onClick={() => loadDashboard()}>
+            Retry
+          </button>
+        </div>
       ) : (
         <>
           <div className="stats-grid">

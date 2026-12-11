@@ -48,6 +48,14 @@ describe('Personal Expense Tracker API (Auth + Expenses + Summary)', () => {
     }
   });
 
+  describe('Health check (/health)', () => {
+    test('returns 200 { status: "ok" } without auth', async () => {
+      const res = await request(app).get('/health');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'ok' });
+    });
+  });
+
   describe('Auth endpoints (/api/auth)', () => {
     test('registers a user, rejects duplicate email (409), and rejects weak password (400)', async () => {
       const okRes = await request(app).post('/api/auth/register').send({

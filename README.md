@@ -193,6 +193,53 @@ npx newman run backend/postman/expense-tracker.postman_collection.json -e backen
 
 ---
 
+## Deployment
+
+### Architecture
+```text
+Vercel (React + Vite SPA) -> Render (Express API) -> MongoDB Atlas
+```
+
+### Live URLs (Placeholders)
+- **Frontend (Vercel):** `https://your-frontend.vercel.app`
+- **Backend (Render):** `https://your-backend.onrender.com`
+- **Health Check:** `https://your-backend.onrender.com/health` (`{ "status": "ok" }`)
+- **Demo Account (local development only):** `demo@example.com` / `Demo@12345` *(created by `npm run seed`; seeding is disabled when `NODE_ENV=production`)*
+
+> **Note:** On Render's free tier, the backend spins down after inactivity and may take up to **60 seconds** to wake up on the first request.
+
+### Environment Variables by Service
+
+#### Render (Backend — Root Directory: `backend`, Build: `npm install`, Start: `npm start`)
+| Variable | Description | Example / Placeholder |
+| --- | --- | --- |
+| `MONGO_URI` | MongoDB Atlas production connection string | `mongodb+srv://<USERNAME>:<PASSWORD>@<CLUSTER_HOST>/expense_tracker?retryWrites=true&w=majority` |
+| `JWT_SECRET` | Random signing secret (min 32 chars in production) | `your_long_random_secret_at_least_32_characters` |
+| `JWT_EXPIRES_IN` | JWT lifetime | `7d` |
+| `CLIENT_URL` | Comma-separated allowed CORS origins | `https://your-frontend.vercel.app,http://localhost:5173` |
+| `NODE_ENV` | Runtime environment | `production` |
+| `PORT` | Assigned automatically by Render | `10000` |
+
+#### Vercel (Frontend — Root Directory: `frontend`, Build: `npm run build`, Output: `dist`)
+| Variable | Description | Example / Placeholder |
+| --- | --- | --- |
+| `VITE_API_URL` | Deployed Render backend base URL (no trailing slash) | `https://your-backend.onrender.com` |
+
+#### MongoDB Atlas
+- Create a database user with read/write access to `expense_tracker`.
+- Prefer static outbound egress IPs or private networking/VPC peering in **Network Access**. Only use `0.0.0.0/0` as a **temporary, risky workaround** for dynamic free-tier IPs, and remove it once static IPs are configured.
+
+### Deployment Troubleshooting
+
+| Issue | Likely Cause | Fix |
+| --- | --- | --- |
+| **CORS error in browser** | Frontend URL missing or has trailing slash in `CLIENT_URL` | Set `CLIENT_URL=https://your-frontend.vercel.app` on Render (exact origin, no trailing `/`) and redeploy |
+| **404 on page refresh (`/dashboard`, `/expenses`)** | Vercel missing SPA rewrite rule | Ensure `frontend/vercel.json` rewrites `/(.*)` to `/index.html` |
+| **Atlas connection timeout** | Cluster IP allowlist blocks Render, or invalid `MONGO_URI` | Add Render's static egress IPs (or temporarily `0.0.0.0/0` only while testing) in Atlas Network Access and verify `MONGO_URI` |
+| **401 redirect loops** | `JWT_SECRET` changed/missing or `VITE_API_URL` points to wrong host | Verify `JWT_SECRET` (>= 32 chars) on Render, `VITE_API_URL` on Vercel, and clear browser `localStorage` |
+
+---
+
 ## Known Limitations
 
 - No password reset / forgot-password email flow.

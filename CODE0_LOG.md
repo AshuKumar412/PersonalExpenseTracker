@@ -62,3 +62,24 @@ Code0 reviewed the `PersonalExpenseTracker` backend and identified three issues 
 - **[frontend/src/pages/Expenses.jsx](frontend/src/pages/Expenses.jsx):** Passed `AbortController` signals into `loadExpenses`, reset to page `1` after creating an expense on a later page, and decremented `page` after deleting the last remaining row on a page > 1.
 - **[frontend/src/components/ExpenseModal.jsx](frontend/src/components/ExpenseModal.jsx):** Updated `getTodayDate()` to build `YYYY-MM-DD` from local year/month/day components.
 - Verified with `npm run build` in `frontend/` (passed cleanly).
+
+---
+
+## 6. Fourth Code0 Review (Deployment Readiness)
+
+### What Code0 Found
+- **High — Known JWT placeholder could pass production check (`backend/src/server.js`, `backend/.env.example`):** Only checked length `>= 32`, which the example placeholder string satisfied.
+- **High — Seed script could reset a production demo account (`backend/scripts/seed.js`, `README.md`):** Running `seed.js` could overwrite `demo@example.com` and delete its expenses in production.
+- **High — Missing `VITE_API_URL` in production silently targeted Vercel `index.html` (`frontend/src/api.js`):** Relative `/api/...` calls would hit Vercel's SPA rewrite and fail parsing HTML as JSON.
+- **Deployment Blocker — `CLIENT_URL`:** Exact production frontend origin must be set in `CLIENT_URL` on Render to avoid `403` CORS errors.
+- **Medium — Cold starts could look stuck (`frontend/src/api.js`, `frontend/src/pages/Dashboard.jsx`):** Requests had no timeout, and initial dashboard failures kept `"Loading dashboard..."` visible when `!summary`.
+- **Medium — Atlas `0.0.0.0/0` guidance (`README.md`):** Deployment docs should prefer static egress IPs / private networking and label `0.0.0.0/0` as a temporary, risky workaround.
+- **Low — Screenshots (`docs/screenshots/`):** No secrets/tokens found, though some show identifying email/name and Atlas project metadata (redact or exclude before public publishing if desired).
+
+### What Was Checked & Changed
+- **[backend/src/server.js](backend/src/server.js):** Added `KNOWN_PLACEHOLDER_SECRETS` and `your_` prefix rejection when `NODE_ENV=production`.
+- **[backend/scripts/seed.js](backend/scripts/seed.js):** Added `NODE_ENV === 'production'` fail-fast guard.
+- **[frontend/src/api.js](frontend/src/api.js):** Added explicit `!API_URL` error guard in `request()` and `exportExpensesCsv()`, plus a `65000ms` timeout (`AbortController`) with a clear cold-start message.
+- **[frontend/src/pages/Dashboard.jsx](frontend/src/pages/Dashboard.jsx):** Replaced `isLoading || !summary` with a separate `!summary` error/retry state so `"Loading dashboard..."` disappears once loading finishes.
+- **[README.md](README.md):** Marked `demo@example.com` as local-development-only and updated Atlas Network Access guidance to prefer static egress IPs / private networking and label `0.0.0.0/0` as temporary/risky.
+- Verified with `npm test --prefix backend` and `npm run build --prefix frontend`.

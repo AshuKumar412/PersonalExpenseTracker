@@ -55,6 +55,10 @@ function buildDemoExpenses(userId) {
 
 async function main() {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Seeding is disabled when NODE_ENV=production');
+    }
+
     await connectDB(process.env.MONGO_URI);
 
     // Find or create only the demo user
