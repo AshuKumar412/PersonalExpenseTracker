@@ -10,7 +10,7 @@
    - **Update `baseUrl` for your actual server:**
      - Local testing: keep `http://localhost:5000` (or match the `PORT` in `backend/.env`).
      - Deployed/remote testing: click **`Environments`** → **`Personal Expense Tracker - Local`** → set `baseUrl` (both **Initial** and **Current value**) to your deployed backend URL (for example, `https://your-api.onrender.com`, with **no trailing slash**) and click **Save**.
-   - Leave `tokenA`, `tokenB`, `emailA`, `emailB`, `expenseId`, `expenseIdB`, and `createdCount` blank—they are populated automatically during the run.
+   - Leave `tokenA`, `tokenB`, `emailA`, `emailB`, `expenseId`, `expenseIdB`, and `createdCount` blank—they are populated automatically during the run (the collection variable `token` is also set automatically on User A register/login for protected requests).
 
 ---
 

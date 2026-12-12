@@ -1,38 +1,61 @@
-# Personal Expense Tracker — End-to-End Testing Checklist
+# Personal Expense Tracker — Testing Checklist
 
-Run the backend (`cd backend && npm run dev`) and frontend (`cd frontend && npm run dev`), or import `backend/postman/expense-tracker.postman_collection.json` + `backend/postman/expense-tracker.postman_environment.json` into Postman.
+Every row below matches a real request in `backend/postman/expense-tracker.postman_collection.json` or a real Jest test in `backend/tests/expenses.test.js`. Fill in `Actual Result` and `Pass/Fail` after running your own tests.
 
-## Execution Summary
-
-- **Jest + Supertest (`npm test --prefix backend`):** `12 / 12` tests passed (`100%` in `40.447s`) against `TEST_MONGO_URI`.
-- **Newman Collection Run (Folders `0`–`6`):** `50 / 50` requests passed (`100%`), `167 / 167` assertions passed (`8.2s`, avg `95ms`) against `http://localhost:5000`.
-- **Frontend Production Build (`npm run build --prefix frontend`):** Passed (`✓ 671 modules transformed`, built in `15.07s`), plus live UI screenshots captured in `docs/screenshots/`.
-- **Database Verification (`npm run verify-db` / `--test`):** Read-only check verified `expense_tracker_test` (`PASS`) and `expense_tracker` users/bcrypt/indexes (`PASS`).
-
-| # | Category | Test Case | Expected Result | Actual Result | Pass/Fail |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Auth | Register new user (`POST /api/auth/register`) | `201 Created`, returns `{ token, user }` without `password` | Verified in Jest & Newman (`201 Created`, `597ms`, `token` returned, no `password`) | PASS |
-| 2 | Auth | Register duplicate email | `409 Conflict`, `{ "message": "Email already registered" }` | Verified in Jest & Newman (`409 Conflict`, `81ms`, `"Email already registered"`) | PASS |
-| 3 | Auth | Register weak password (<8 chars) or >72 bytes | `400 Bad Request` with validation message | Verified in Jest (weak & 73-byte) & Newman (`400 Bad Request`, `5ms`) | PASS |
-| 4 | Auth | Login valid credentials (`POST /api/auth/login`) | `200 OK`, returns `{ token, user }` and sets `token` | Verified in Jest & Newman (`200 OK`, `185ms`, sets `tokenA`) | PASS |
-| 5 | Auth | Login wrong password or unknown email | `401 Unauthorized`, `{ "message": "Invalid email or password" }` | Verified in Jest & Newman (`401 Unauthorized`, identical message) | PASS |
-| 6 | Auth | `GET /api/auth/me` with valid token | `200 OK`, returns current user | Verified in Jest & Newman (`200 OK`, `67ms`, email matches User A) | PASS |
-| 7 | Auth | `GET /api/auth/me` missing or invalid token | `401 Unauthorized` | Verified in Jest & Newman (`401 Unauthorized`, `4ms`) | PASS |
-| 8 | Budget | `PUT /api/auth/budget` with valid number (`>= 0`) | `200 OK`, updates `monthlyBudget` | Verified in Jest & Newman (`200 OK`, `129ms`, `monthlyBudget: 500`) | PASS |
-| 9 | Budget | `PUT /api/auth/budget` negative or non-numeric | `400 Bad Request` | Verified in Jest & Newman (`400 Bad Request`, `55–58ms`) | PASS |
-| 10 | Ownership | User A `GET /api/expenses` excludes User B's expenses | `200 OK`, User A sees only own records | Verified in Jest & Newman (`200 OK`, `120ms`, `expenseIdB` excluded) | PASS |
-| 11 | Ownership | User A `PUT` or `DELETE` on User B's expense ID | `404 Not Found` | Verified in Jest & Newman (`404 Not Found`, `118ms` / `136ms`) | PASS |
-| 12 | Ownership | Unauthenticated `GET /api/expenses` or `/api/summary` | `401 Unauthorized` | Verified in Jest & Newman (`401 Unauthorized`, `2–3ms`) | PASS |
-| 13 | Validation | `POST /api/expenses` missing/blank title | `400 Bad Request` | Verified in Jest & Newman (`400 Bad Request`, `44–45ms`) | PASS |
-| 14 | Validation | `POST /api/expenses` `<= 0` or `> 2` decimal amount | `400 Bad Request` | Verified in Jest (`12.345` & `-5`) & Newman (`-10` & `0`, `400 Bad Request`) | PASS |
-| 15 | Validation | `POST /api/expenses` invalid category or `2026-02-30` / numeric date | `400 Bad Request` | Verified in Jest (`0`, `2026-02-30`, `May 10, 2026`) & Newman (`400 Bad Request`) | PASS |
-| 16 | Validation | `PUT`/`DELETE` malformed MongoDB ID vs nonexistent valid ID | `400 Bad Request` for malformed, `404 Not Found` for missing | Verified in Jest & Newman (`400 Bad Request` & `404 Not Found`) | PASS |
-| 17 | Filters & Sort | `GET /api/expenses?search=...&category=Food&from=...&to=...&sort=amount_desc` | `200 OK`, matching records in descending amount order | Verified in Jest & Newman (`200 OK`, `108–122ms`, assertions passed) | PASS |
-| 18 | Pagination | `GET /api/expenses?page=1&limit=2` | `200 OK`, `data.length <= 2` with `{ page, limit, total, totalPages }` | Verified in Jest & Newman (`200 OK`, `108ms`, `<= 2` items & valid `total`) | PASS |
-| 19 | Export | `GET /api/expenses/export` with active filters | `200 OK`, `Content-Type: text/csv`, downloads matching rows | Verified in Jest (`text/csv` rows) & Newman (`200 OK`, `105ms`, `text/csv`) | PASS |
-| 20 | Summary | `GET /api/summary?month=YYYY-MM` | `200 OK`, stats, `byCategory`, 6-month `monthlyTotals`, `allTimeTotal`, `budget` | Verified in Jest & Newman (`200 OK`, `100ms`, 6-month array & `remaining` math) | PASS |
-| 21 | UI Flow | Register & Login pages validate inputs and redirect to `/dashboard` | Inline validation errors on bad input; redirects when authenticated | `npm run build` passed; live screenshots (`register.jpeg`, `login.jpeg`) captured | PASS (Build & Live UI) |
-| 22 | UI Flow | Protected routes (`/dashboard`, `/expenses`) redirect when logged out | Redirects to `/login`; restores session on refresh when token is valid | Verified in code (`ProtectedRoute` + `AuthContext` 401-only clear); not E2E automated | NOT RUN (E2E) |
-| 23 | UI Flow | Dashboard month picker, BudgetCard progress bar, Donut & Trend charts | Charts & cards update for selected month; bar turns green/orange/red by % | `npm run build` passed; live screenshot (`dashboard.jpeg`) rendered with seed data | PASS (Build & Live UI) |
-| 24 | UI Flow | Expenses page filters (debounced search), modal add/edit, delete confirm, pagination, CSV export | Table updates, toasts appear, add resets to page 1, last-row delete clamps page | `npm run build` passed; live screenshot (`expenses.jpeg`) rendered with seed data | PASS (Build & Live UI) |
-| 25 | Rate Limit | Repeat failed login >20 times in 15 minutes | First 20 return `401`, subsequent requests return `429 Too Many Requests` | Configured in `authRoutes.js` (`max: 20`); `Run separately` folder not executed | NOT RUN |
+| # | Source | Folder / Suite | Test Case / Request Name | Expected Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Jest | Health check (/health) | `returns 200 { status: "ok" } without auth` | `200` | | |
+| 2 | Postman | 0. Setup | `GET Setup unique emails (401)` | `401` | | |
+| 3 | Postman / Jest | 1. Auth | `POST Register user A (201)` | `201` | | |
+| 4 | Postman | 1. Auth | `POST Register user B (201)` | `201` | | |
+| 5 | Postman / Jest | 1. Auth | `POST Register duplicate email (409)` | `409` | | |
+| 6 | Postman / Jest | 1. Auth | `POST Register weak password (400)` | `400` | | |
+| 7 | Jest | Auth endpoints | `rejects 73-byte password on register and login` | `400` | | |
+| 8 | Postman | 1. Auth | `POST Register invalid email (400)` | `400` | | |
+| 9 | Postman | 1. Auth | `POST Register missing name (400)` | `400` | | |
+| 10 | Postman / Jest | 1. Auth | `POST Login user A (200)` | `200` | | |
+| 11 | Postman / Jest | 1. Auth | `POST Login wrong password (401)` | `401` | | |
+| 12 | Postman / Jest | 1. Auth | `POST Login unknown email (401)` | `401` | | |
+| 13 | Postman / Jest | 1. Auth | `GET /me with token (200)` | `200` | | |
+| 14 | Postman / Jest | 1. Auth | `GET /me without token (401)` | `401` | | |
+| 15 | Postman / Jest | 1. Auth | `GET /me with malformed token (401)` | `401` | | |
+| 16 | Postman / Jest | 2. Budget | `PUT Budget valid (200)` | `200` | | |
+| 17 | Postman / Jest | 2. Budget | `PUT Budget negative (400)` | `400` | | |
+| 18 | Postman / Jest | 2. Budget | `PUT Budget non-numeric (400)` | `400` | | |
+| 19 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Valid expense (201)` | `201` | | |
+| 20 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Missing title (400)` | `400` | | |
+| 21 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Blank title (400)` | `400` | | |
+| 22 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Negative amount (400)` | `400` | | |
+| 23 | Postman | 3. Expenses CRUD (token A) | `POST Zero amount (400)` | `400` | | |
+| 24 | Jest | Expenses CRUD | `rejects amount with more than 2 decimals (12.345)` | `400` | | |
+| 25 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Invalid category (400)` | `400` | | |
+| 26 | Postman / Jest | 3. Expenses CRUD (token A) | `POST Invalid date (400)` | `400` | | |
+| 27 | Postman | 3. Expenses CRUD (token A) | `POST Empty body (400)` | `400` | | |
+| 28 | Jest | Expenses CRUD | `rejects malformed JSON body (400) and oversized body (413)` | `400` / `413` | | |
+| 29 | Postman / Jest | 3. Expenses CRUD (token A) | `GET All expenses (200)` | `200` | | |
+| 30 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Search by title (200)` | `200` | | |
+| 31 | Postman | 3. Expenses CRUD (token A) | `GET Filter category Food (200)` | `200` | | |
+| 32 | Postman | 3. Expenses CRUD (token A) | `GET Invalid category (400)` | `400` | | |
+| 33 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Date range valid (200)` | `200` | | |
+| 34 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Date range invalid (400)` | `400` | | |
+| 35 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Sort amount_desc (200)` | `200` | | |
+| 36 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Pagination page=1&limit=2 (200)` | `200` | | |
+| 37 | Postman / Jest | 3. Expenses CRUD (token A) | `PUT Update valid expense (200)` | `200` | | |
+| 38 | Postman | 3. Expenses CRUD (token A) | `PUT Invalid ID format (400)` | `400` | | |
+| 39 | Postman | 3. Expenses CRUD (token A) | `PUT Nonexistent ID (404)` | `404` | | |
+| 40 | Postman / Jest | 3. Expenses CRUD (token A) | `GET Export CSV (200)` | `200` | | |
+| 41 | Postman / Jest | 4. Ownership isolation | `POST Expense as user B (201)` | `201` | | |
+| 42 | Postman / Jest | 4. Ownership isolation | `GET User A list excludes user B expense (200)` | `200` | | |
+| 43 | Postman / Jest | 4. Ownership isolation | `PUT User A updates user B expense (404)` | `404` | | |
+| 44 | Postman / Jest | 4. Ownership isolation | `DELETE User A deletes user B expense (404)` | `404` | | |
+| 45 | Postman | 4. Ownership isolation | `GET User B expenses list (200)` | `200` | | |
+| 46 | Postman / Jest | 4. Ownership isolation | `GET /api/expenses without token (401)` | `401` | | |
+| 47 | Postman / Jest | 5. Summary | `GET /api/summary (200)` | `200` | | |
+| 48 | Postman | 5. Summary | `GET /api/summary?month=2025-01 (200)` | `200` | | |
+| 49 | Postman | 5. Summary | `GET /api/summary?month=invalid (400)` | `400` | | |
+| 50 | Postman / Jest | 5. Summary | `GET /api/summary without token (401)` | `401` | | |
+| 51 | Postman / Jest | 6. Cleanup | `DELETE expenseId (204)` | `204` | | |
+| 52 | Postman / Jest | 6. Cleanup | `DELETE same expenseId again (404)` | `404` | | |
+| 53 | Postman | 6. Cleanup | `DELETE expenseIdB as user B (204)` | `204` | | |
+| 54 | Postman | 6. Cleanup | `GET /api/expenses as user A confirms deleted (200)` | `200` | | |
+| 55 | Postman | Run separately | `POST Login wrong password - repeated for rate limit (401)` | `401` then `429` | | |
