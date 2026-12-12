@@ -36,4 +36,4 @@ These are my notes on how I used Code0 while building the Personal Expense Track
 
 ## How I split the work
 
-Antigravity wrote the first versions of the backend and frontend code. Code0 was for planning and reviewing before and after changes. I read through the files, ran npm test, npm run build and Postman checks, and handled the fixes and deployment myself.
+Code0 was for planning and reviewing before and after changes. I read through the files, ran npm test, npm run build and Postman checks, and handled the fixes and deployment myself.

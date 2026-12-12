@@ -248,7 +248,7 @@ A couple of real problems I ran into during setup and deployment:
 
 ## AI development experience
 
-I used Code0 for planning, understanding and reviewing the code, and Antigravity for generating the first versions of the backend and frontend. After that, I read through the files, ran the tests and Postman checks, deployed the app and fixed the issues I ran into myself.
+I used Code0 for planning, understanding and reviewing the code. After that, I read through the files, ran the tests and Postman checks, deployed the app and fixed the issues I ran into myself.
 
 Code0 activities:
 
