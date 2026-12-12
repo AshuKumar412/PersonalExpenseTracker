@@ -252,22 +252,22 @@ I used Code0 for planning, understanding and reviewing the code, and Antigravity
 
 Code0 activities:
 
-Activity 1: Review the backend POST expense flow and error handling.
-- How it helped: Code0 caught that new Date() accepted numeric values like 0 and rolled over impossible dates like 2026-02-30 into March, that parser errors like 413 and 415 could fall through to 500, and that amounts had no decimal precision limit.
-- What I checked myself: I ran the 17-request Postman collection and added Jest tests for 2026-02-30, numeric 0, 12.345 amounts and oversized JSON bodies.
-- Outcome: Added strict ISO date validation, 2-decimal precision checks in the controller and model, and 413/415 handling in errorHandler.js. All 15 backend tests passed.
+Activity 1: Fixing the GitHub Copilot CLI setup error.
+- How it helped: Code0 showed an error saying GitHub Copilot CLI was not installed, which told me what was missing.
+- What I checked myself: I installed it with npm, signed in, ran copilot --version to check it worked, and restarted VS Code.
+- Outcome: Code0 started working in VS Code after the restart.
 
-Activity 2: Review the JWT login flow and protected GET /api/expenses route.
-- How it helped: Code0 found that bcrypt silently ignores bytes after 72 UTF-8 bytes, so two passwords with the same prefix could match. It also confirmed user scoping, JWT_SECRET checks and /export route order looked right.
-- What I checked myself: I added 73-byte password tests for both register and login and re-ran npm test against TEST_MONGO_URI.
-- Outcome: Rejected passwords over 72 UTF-8 bytes with 400 in both register and login in authController.js.
+Activity 2: Implementation plan before coding.
+- How it helped: It gave me a folder structure, schema design, API routes, validation rules and a testing plan. That kept the project from turning messy.
+- What I checked myself: I read through the plan and dropped anything I could not explain simply. I made sure every route and field matched what I wanted to build.
+- Outcome: I had a clear plan to follow and could build the backend and frontend step by step.
 
-Activity 3: Review the React frontend auth, data fetching and form handling.
-- How it helped: Code0 caught that /api/auth/me cleared the saved token on any error (not just 401), old filter or month fetches were not aborted, adding or deleting rows could leave pagination on the wrong page, and the modal date default used UTC instead of local time.
-- What I checked myself: I added AbortController cleanup, 401-only token clearing, page reset/decrement after mutations and local date formatting, then ran npm run build.
-- Outcome: All four frontend issues were fixed and the Vite production build passed.
+Activity 3: Backend request trace and bug review.
+- How it helped: It pointed out a few edge cases I missed, like dates rolling over, body-parser errors becoming 500s, decimal precision on amounts and bcrypt cutting passwords at 72 bytes.
+- What I checked myself: I added tests for 2026-02-30, numeric 0, 12.345 amounts, oversized JSON bodies and 73-byte passwords, then ran npm test against TEST_MONGO_URI and checked the routes in Postman.
+- Outcome: All 13 backend Jest tests pass and the Postman checks returned the right status codes.
 
-Activity 4: Review the project for Render, Vercel and MongoDB Atlas deployment.
-- How it helped: Code0 noticed that the example JWT_SECRET placeholder passed the 32-character length check, seed.js could overwrite the demo user in production, missing VITE_API_URL would hit Vercel index.html, and cold starts had no request timeout while the dashboard stayed on "Loading dashboard..." after an error.
-- What I checked myself: I updated server.js, seed.js, api.js and Dashboard.jsx, then ran npm test and npm run build.
-- Outcome: Placeholder JWT secrets and production seeding now fail fast, missing VITE_API_URL throws a clear error, requests time out after 65 seconds with a retry message, and the dashboard shows a Retry button on failure.
+Activity 4: Frontend state and auth flow review.
+- How it helped: It caught that /api/auth/me cleared my token on any error, old fetches could overwrite newer ones, pagination could get stuck on an empty page after delete, and the default date used UTC.
+- What I checked myself: I walked through AuthContext.jsx, Dashboard.jsx and Expenses.jsx, checked the fixes, and ran npm run build in frontend/ to make sure nothing broke.
+- Outcome: The frontend issues were fixed and npm run build passes cleanly.
