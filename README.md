@@ -252,22 +252,22 @@ I used Code0 for planning, understanding and reviewing the code, and Antigravity
 
 Code0 activities:
 
-- Activity 1: [what I asked Code0]
-  How it helped: [fill in]
-  What I checked myself: [fill in]
-  Outcome: [fill in]
+Activity 1: Review the backend POST expense flow and error handling.
+- How it helped: Code0 caught that new Date() accepted numeric values like 0 and rolled over impossible dates like 2026-02-30 into March, that parser errors like 413 and 415 could fall through to 500, and that amounts had no decimal precision limit.
+- What I checked myself: I ran the 17-request Postman collection and added Jest tests for 2026-02-30, numeric 0, 12.345 amounts and oversized JSON bodies.
+- Outcome: Added strict ISO date validation, 2-decimal precision checks in the controller and model, and 413/415 handling in errorHandler.js. All 15 backend tests passed.
 
-- Activity 2: [what I asked Code0]
-  How it helped: [fill in]
-  What I checked myself: [fill in]
-  Outcome: [fill in]
+Activity 2: Review the JWT login flow and protected GET /api/expenses route.
+- How it helped: Code0 found that bcrypt silently ignores bytes after 72 UTF-8 bytes, so two passwords with the same prefix could match. It also confirmed user scoping, JWT_SECRET checks and /export route order looked right.
+- What I checked myself: I added 73-byte password tests for both register and login and re-ran npm test against TEST_MONGO_URI.
+- Outcome: Rejected passwords over 72 UTF-8 bytes with 400 in both register and login in authController.js.
 
-- Activity 3: [what I asked Code0]
-  How it helped: [fill in]
-  What I checked myself: [fill in]
-  Outcome: [fill in]
+Activity 3: Review the React frontend auth, data fetching and form handling.
+- How it helped: Code0 caught that /api/auth/me cleared the saved token on any error (not just 401), old filter or month fetches were not aborted, adding or deleting rows could leave pagination on the wrong page, and the modal date default used UTC instead of local time.
+- What I checked myself: I added AbortController cleanup, 401-only token clearing, page reset/decrement after mutations and local date formatting, then ran npm run build.
+- Outcome: All four frontend issues were fixed and the Vite production build passed.
 
-- Activity 4: [what I asked Code0]
-  How it helped: [fill in]
-  What I checked myself: [fill in]
-  Outcome: [fill in]
+Activity 4: Review the project for Render, Vercel and MongoDB Atlas deployment.
+- How it helped: Code0 noticed that the example JWT_SECRET placeholder passed the 32-character length check, seed.js could overwrite the demo user in production, missing VITE_API_URL would hit Vercel index.html, and cold starts had no request timeout while the dashboard stayed on "Loading dashboard..." after an error.
+- What I checked myself: I updated server.js, seed.js, api.js and Dashboard.jsx, then ran npm test and npm run build.
+- Outcome: Placeholder JWT secrets and production seeding now fail fast, missing VITE_API_URL throws a clear error, requests time out after 65 seconds with a retry message, and the dashboard shows a Retry button on failure.
