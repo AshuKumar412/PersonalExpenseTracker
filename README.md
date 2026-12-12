@@ -4,6 +4,20 @@ A full-stack Personal Expense Tracker built with MongoDB, Express, React, and No
 
 ---
 
+## Why I Chose This Project
+
+Most people don't know where their money goes until the month is over. I wanted to solve a problem I could relate to and that has a clear user workflow: record an expense, see where spending is going, and stay within a budget.
+
+I chose it because it let me demonstrate the full MERN stack in a realistic way:
+- Authentication and per-user data (JWT, bcrypt, ownership checks), so users never see each other's expenses
+- Relational-style thinking in MongoDB (users and their expenses) with aggregation for the dashboard
+- A clear request flow that I can explain end to end: `React -> Express -> middleware -> controller -> MongoDB`
+- Validation and error handling that matter for money data (positive amounts, valid categories and dates)
+
+I kept the scope focused. Instead of adding many unrelated features, I went deeper on correctness: tested auth, data isolation, validation and summaries, and documented the limitations honestly.
+
+---
+
 ## Features
 
 - **JWT Authentication:** User registration, login, session restoration (`/api/auth/me`), and per-user data isolation.

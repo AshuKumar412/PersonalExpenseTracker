@@ -35,6 +35,13 @@ const corsOptions = {
     if (allowedOrigins.includes(normalized)) {
       return callback(null, true);
     }
+    // In local development, also allow Vite fallback ports (e.g. localhost:5174)
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)
+    ) {
+      return callback(null, true);
+    }
     const err = new Error('Not allowed by CORS');
     err.statusCode = 403;
     return callback(err);
